@@ -1,16 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Google Pay API for Web (existingPaymentMethodRequired)</title>
+    <title>Google Pay API for Web (existingPaymentMethodRequired) - PRODUCTION</title>
+    <style>
+        #log,
+        #request-log {
+            white-space: pre-wrap;
+            font-family: monospace;
+        }
+    </style>
 </head>
 
 <body>
-    <p>Demo merchant checkout page with a Google Pay button</p>
+    <p>Demo merchant checkout page with a Google Pay button (PRODUCTION environment, existingPaymentMethodRequired set to
+        true)</p>
     <div id="gpay-container"></div>
-    <div id="gpay-status" style="margin-top: 12px; color: #c5221f; font-family: sans-serif; font-size: 0.9rem;"></div>
-    <hr/>
+    <hr />
+    <div id="isRTPRequest" class="padding-after"><b>isReadyToPay API request:</b></div>
+    <div id="request-log" class="padding-after"></div>
+    <hr />
+    <div id="isRTP" class="padding-after"><b>isReadyToPay API response:</b></div>
+    <div id="log" class="padding-after"></div>
+    <hr />
+    <div id="userAgent" class="padding-after"><b>User-Agent</b></div>
     <div id="user-agent"></div>
     <script async src="https://pay.google.com/gp/p/js/pay.js" onload="onGooglePayLoaded()"></script>
     <script type="text/javascript">
@@ -41,7 +56,6 @@
                     },
                 },
             ],
-            existingPaymentMethodRequired: true,
             merchantInfo,
         };
 
@@ -71,20 +85,32 @@
 
         function onGooglePayLoaded() {
 
-            document.getElementById('user-agent').innerHTML= window.navigator.userAgent;
+            document.getElementById('user-agent').innerHTML = window.navigator.userAgent;
 
-            const req = deepCopy(baseGooglePayRequest);
+            const req = {
+                apiVersion: 2,
+                apiVersionMinor: 0,
+                existingPaymentMethodRequired: true,
+                allowedPaymentMethods: [
+                    {
+                        type: 'CARD',
+                        parameters: {
+                            allowedAuthMethods: ['PAN_ONLY', 'CRYPTOGRAM_3DS'],
+                            allowedCardNetworks: ['AMEX', 'DISCOVER', 'JCB', 'MASTERCARD', 'VISA'],
+                        },
+                    },
+                ],
+                activityModeRequired: true,
+            };
+            document.getElementById('request-log').textContent = JSON.stringify(req, null, 2);
             getGooglePaymentsClient()
                 .isReadyToPay(req)
                 .then(function (res) {
+                    document.getElementById('log').textContent = JSON.stringify(res, null, 2);
                     if (res.result) {
                         renderGooglePayButton();
-                        document.getElementById('gpay-status').textContent =
-                            'isReadyToPay returned true for this user.';
                     } else {
                         console.log('isReadyToPay returned false for this user.', res);
-                        document.getElementById('gpay-status').textContent =
-                            'isReadyToPay returned false for this user.';
                     }
                 })
                 .catch(console.error);
@@ -114,4 +140,5 @@
 
     </script>
 </body>
+
 </html>
